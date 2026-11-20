@@ -1,0 +1,2 @@
+# Kursplassen.API
+Kursplassen API
