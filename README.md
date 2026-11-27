@@ -32,6 +32,16 @@ With the default `SEED_DEMO_DATA=true`, the API seeds two demo accounts and one 
 
 Change `DEMO_PASSWORD` before starting and use these accounts only for local development. Set `SEED_DEMO_DATA=false` to disable seeding. To inspect MySQL in Rider's Database tool window, connect to host `localhost`, port `3307`, database `kursplassen`, using `MYSQL_USER` and `MYSQL_PASSWORD` from `.env`.
 
+## Tests
+
+Run the xUnit unit and integration tests from the repository root:
+
+```powershell
+dotnet test .\Tests\Kursplassen.API.Tests\Kursplassen.API.Tests.csproj
+```
+
+The integration test hosts the API with an isolated EF Core in-memory database; it does not connect to Docker or a production database.
+
 Swagger UI is available at `/swagger`, and `/health` checks database connectivity. The login endpoint permits 10 requests per minute per client IP to reduce password-guessing attempts.
 
 ## API
