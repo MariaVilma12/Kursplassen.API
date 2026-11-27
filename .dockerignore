@@ -1,0 +1,10 @@
+.git
+.idea
+.env
+.env.*
+bin
+obj
+**/bin
+**/obj
+**/TestResults
+README.md

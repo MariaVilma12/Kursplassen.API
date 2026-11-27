@@ -8,9 +8,7 @@ namespace Kursplassen.API.Services;
 public interface ICourseService
 {
     Task<IReadOnlyList<CourseResponse>> GetPublishedAsync(CancellationToken cancellationToken);
-    Task<IReadOnlyList<CourseResponse>> GetOwnedAsync(Guid ownerId, CancellationToken cancellationToken);
-    Task<CourseResponse> GetOwnedByIdAsync(Guid ownerId, Guid id, CancellationToken cancellationToken);
-    Task<CourseResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<CourseResponse> GetByIdAsync(Guid id, Guid? instructorId, CancellationToken cancellationToken);
     Task<CourseResponse> CreateAsync(Guid ownerId, CourseRequest request, CancellationToken cancellationToken);
     Task<CourseResponse> UpdateAsync(Guid ownerId, Guid id, CourseRequest request, CancellationToken cancellationToken);
     Task DeleteAsync(Guid ownerId, Guid id, CancellationToken cancellationToken);
@@ -20,23 +18,18 @@ public sealed class CourseService(AppDbContext db) : ICourseService
 {
     public async Task<IReadOnlyList<CourseResponse>> GetPublishedAsync(CancellationToken cancellationToken) =>
         await Map(db.Courses.Where(course =>
-                course.Status == CourseStatus.Published && course.StartsAtUtc > DateTime.UtcNow))
-            .OrderBy(course => course.StartsAtUtc).ToListAsync(cancellationToken);
+                course.Status == CourseStatus.Published && course.StartsAtUtc > DateTime.UtcNow)
+            .OrderBy(course => course.StartsAtUtc))
+            .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<CourseResponse>> GetOwnedAsync(Guid ownerId, CancellationToken cancellationToken) =>
-        await Map(db.Courses.Where(course => course.OwnerUserId == ownerId))
-            .OrderByDescending(course => course.UpdatedAtUtc).ToListAsync(cancellationToken);
-
-    public async Task<CourseResponse> GetOwnedByIdAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
-        await Map(db.Courses.Where(course => course.Id == id && course.OwnerUserId == ownerId))
-            .SingleOrDefaultAsync(cancellationToken)
-        ?? throw new ApiException(404, "Course not found", "The course was not found.");
-
-    public async Task<CourseResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<CourseResponse> GetByIdAsync(Guid id, Guid? instructorId, CancellationToken cancellationToken)
     {
-        var course = await Map(db.Courses.Where(course => course.Id == id && course.Status == CourseStatus.Published))
+        var course = await Map(db.Courses.Where(course =>
+                course.Id == id &&
+                (course.Status == CourseStatus.Published ||
+                 (instructorId.HasValue && course.OwnerUserId == instructorId.Value))))
             .SingleOrDefaultAsync(cancellationToken);
-        return course ?? throw new ApiException(404, "Course not found", "The published course was not found.");
+        return course ?? throw new ApiException(404, "Course not found", "The course was not found.");
     }
 
     public async Task<CourseResponse> CreateAsync(Guid ownerId, CourseRequest request, CancellationToken cancellationToken)

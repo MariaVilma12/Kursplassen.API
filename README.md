@@ -4,36 +4,42 @@ ASP.NET Core 8 API for a course catalogue and participant registrations. Control
 
 ## Database
 
-Install MySQL 8+ (including the MySQL command-line client) and make sure `mysql.exe` is on your `PATH`. In PowerShell, verify it is available with `Get-Command mysql`. If it is installed but not on `PATH`, use its full path; for example:
+Run the API and MySQL together with Docker Compose; installing MySQL or `mysql.exe` on Windows is not required. Docker Desktop must be running. Copy the example environment file, set unique local database passwords, and replace the example JWT key with a random private key of at least 32 bytes before starting the stack:
 
 ```powershell
-Get-Content .\schema.sql | & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p
-```
-
-Adjust the path to match your MySQL installation. This creates the database and tables from the checked-in schema.
-
-The schema is managed as SQL rather than EF migrations; apply `schema.sql` to a new database and back it up before future schema changes. The API does not modify the schema automatically. Registration creation locks the course row while checking capacity so concurrent sign-ups cannot exceed the limit.
-
-## Run
-
-Set the connection string and a private JWT signing key of at least 32 bytes (do not commit secrets). The configured MySQL connection uses UTC for `DATETIME` values:
-
-```powershell
-$env:ConnectionStrings__Kursplassen = "Server=localhost;Port=3306;Database=kursplassen;User=root;Password=your-password;"
+Copy-Item .env.example .env
+notepad .env
 $jwtBytes = New-Object byte[] 32
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 $rng.GetBytes($jwtBytes)
-$env:Jwt__Key = [Convert]::ToBase64String($jwtBytes)
+$jwtKey = [Convert]::ToBase64String($jwtBytes)
 $rng.Dispose()
-dotnet run
+(Get-Content .env) -replace '^JWT_KEY=.*$', "JWT_KEY=$jwtKey" | Set-Content .env
+docker compose up --build -d
+docker compose ps
 ```
+
+The API is available at `http://localhost:5000` and Swagger at `http://localhost:5000/swagger`. MySQL is available to Rider and other host tools at `localhost:3307`; inside Compose, the API connects to MySQL using the service name `db`. Port `3307` avoids conflicting with a local MySQL service on port `3306`. The named volume preserves database data when containers stop. `schema.sql` is automatically applied only when MySQL initializes a new, empty volume.
+
+The schema is managed as SQL rather than EF migrations; apply SQL changes to the existing database yourself. The API does not modify the schema automatically. Registration creation locks the course row while checking capacity so concurrent sign-ups cannot exceed the limit. Use `docker compose down` to stop the stack without deleting database data. Avoid `docker compose down -v` unless you intend to delete the database volume.
+
+## Test data
+
+With the default `SEED_DEMO_DATA=true`, the API seeds two demo accounts and one published and one draft course on first startup. Seeding is enabled only in the Compose Development environment and is safe to repeat. Both demo accounts use the `DEMO_PASSWORD` value from `.env`:
+
+- Instructor: `instructor.demo@kursplassen.local`
+- Participant: `participant.demo@kursplassen.local`
+
+Change `DEMO_PASSWORD` before starting and use these accounts only for local development. Set `SEED_DEMO_DATA=false` to disable seeding. To inspect MySQL in Rider's Database tool window, connect to host `localhost`, port `3307`, database `kursplassen`, using `MYSQL_USER` and `MYSQL_PASSWORD` from `.env`.
 
 Swagger UI is available at `/swagger`, and `/health` checks database connectivity. The login endpoint permits 10 requests per minute per client IP to reduce password-guessing attempts.
 
 ## API
 
 - `POST /api/auth/register` creates a Participant account without authentication; `POST /api/auth/login` returns a JWT.
-- `GET /api/courses` lists published courses that have not started; `GET /api/courses/{courseId}` returns published course details, including active participant count and available places. Instructors can list their courses at `GET /api/courses/mine`, create with `POST /api/courses`, and update/delete only their own courses.
-- Participants use `POST /api/courses/{courseId}/registrations`, `GET /api/registrations/mine`, and `DELETE /api/registrations/{registrationId}`. A course can be deleted only when it has no active registrations. Responses use Problem Details for API errors.
+- `GET /api/courses` lists published future courses; `GET /api/courses/{courseId}` returns course details and active registration/available-place counts. Instructors can use the same details route to read their own unpublished courses.
+- Instructors create courses with `POST /api/courses`, and can update or delete only their own courses with `PUT /api/courses/{courseId}` and `DELETE /api/courses/{courseId}`. Deletion is rejected while active registrations exist.
+- Participants register with `POST /api/courses/{courseId}/registrations`, view their own registrations with `GET /api/registrations/mine`, and cancel only their own with `DELETE /api/registrations/{registrationId}`.
+- `GET /health` checks database connectivity. Errors use Problem Details. Login is limited to 10 attempts per minute per client IP to reduce password-guessing attempts.
 
 Send protected requests with `Authorization: Bearer <token>`. Public signup only creates Participants; promote a trusted account to Instructor through an administrative database operation, for example `UPDATE users SET role = 'Instructor' WHERE email = 'instructor@example.com';`. Passwords are hashed with ASP.NET Core's `PasswordHasher<User>`. Registration cancellation preserves the record and clears its active participant key so it can be re-registered without allowing duplicate active registrations.
