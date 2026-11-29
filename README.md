@@ -1,6 +1,6 @@
 # Kursplassen.API
 
-ASP.NET Core 8 API for a course catalogue and participant registrations. Controllers use DTOs and delegate business rules and asynchronous EF Core access to services.
+ASP.NET Core 10 API for a course catalogue and participant registrations. Controllers use DTOs and delegate business rules and asynchronous EF Core access to services.
 
 ## Database
 
@@ -21,7 +21,7 @@ docker compose ps
 
 The API is available at `http://localhost:5000` and Swagger at `http://localhost:5000/swagger`. MySQL is available to Rider and other host tools at `localhost:3307`; inside Compose, the API connects to MySQL using the service name `db`. Port `3307` avoids conflicting with a local MySQL service on port `3306`. The named volume preserves database data when containers stop. `schema.sql` is automatically applied only when MySQL initializes a new, empty volume.
 
-The schema is managed as SQL rather than EF migrations; apply SQL changes to the existing database yourself. The API does not modify the schema automatically. Registration creation locks the course row while checking capacity so concurrent sign-ups cannot exceed the limit. Use `docker compose down` to stop the stack without deleting database data. Avoid `docker compose down -v` unless you intend to delete the database volume.
+The schema is managed as SQL rather than EF migrations; apply SQL changes to the existing database yourself. The API does not modify the schema automatically. The application targets .NET 10 and uses the Microting MySQL EF Core provider, the Pomelo-compatible EF Core 10 fork recommended by the Pomelo project. Registration creation locks the course row while checking capacity so concurrent sign-ups cannot exceed the limit. Use `docker compose down` to stop the stack without deleting database data. Avoid `docker compose down -v` unless you intend to delete the database volume.
 
 ## Test data
 
