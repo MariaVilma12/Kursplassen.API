@@ -36,18 +36,18 @@ CREATE TABLE courses (
 CREATE TABLE registrations (
     id CHAR(36) NOT NULL,
     course_id CHAR(36) NOT NULL,
-    participants_user_id CHAR(36) NOT NULL,
+    participant_user_id CHAR(36) NOT NULL,
     registered_at_utc DATETIME(6) NOT NULL,
     cancelled_at_utc DATETIME(6) NULL,
     active_participant_user_id CHAR(36) NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_registrations_active_participant (course_id, active_participant_user_id),
     KEY ix_registrations_course_cancelled (course_id, cancelled_at_utc),
-    KEY ix_registrations_participant_user_id (participants_user_id),
+    KEY ix_registrations_participant_user_id (participant_user_id),
     CONSTRAINT fk_registrations_course
         FOREIGN KEY (course_id) REFERENCES courses (id),
     CONSTRAINT fk_registrations_participant_user
-        FOREIGN KEY (participants_user_id) REFERENCES users (id),
+        FOREIGN KEY (participant_user_id) REFERENCES users (id),
     CONSTRAINT fk_registrations_active_participant_user
         FOREIGN KEY (active_participant_user_id) REFERENCES users (id)
 ) ENGINE=InnoDB;

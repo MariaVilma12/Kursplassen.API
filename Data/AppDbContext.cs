@@ -55,7 +55,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.HasKey(registration => registration.Id);
             entity.Property(registration => registration.Id).HasColumnName("id").HasColumnType("char(36)");
             entity.Property(registration => registration.CourseId).HasColumnName("course_id").HasColumnType("char(36)");
-            entity.Property(registration => registration.ParticipantsUserId).HasColumnName("participants_user_id").HasColumnType("char(36)");
+            entity.Property(registration => registration.ParticipantsUserId).HasColumnName("participant_user_id").HasColumnType("char(36)");
             entity.Property(registration => registration.ActiveParticipantUserId).HasColumnName("active_participant_user_id").HasColumnType("char(36)");
             entity.Property(registration => registration.RegisteredAtUtc).HasColumnName("registered_at_utc").HasColumnType("datetime(6)");
             entity.Property(registration => registration.CancelledAtUtc).HasColumnName("cancelled_at_utc").HasColumnType("datetime(6)");

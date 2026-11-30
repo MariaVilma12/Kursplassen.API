@@ -35,6 +35,8 @@ The API is available at `http://localhost:5000` and Swagger at `http://localhost
 
 The schema is managed as SQL rather than EF migrations; apply SQL changes to the existing database yourself. The API does not modify the schema automatically. The application targets .NET 10 and uses the Microting MySQL EF Core provider, the Pomelo-compatible EF Core 10 fork recommended by the Pomelo project. Registration creation locks the course row while checking capacity so concurrent sign-ups cannot exceed the limit. Use `docker compose down` to stop the stack without deleting database data. Avoid `docker compose down -v` unless you intend to delete the database volume.
 
+For an existing database created before the `participant_user_id` column rename, back up the database and run `Database\rename_registration_participant_column.sql` once against the `kursplassen` database using a MySQL client with schema-alteration privileges, before deploying the updated API. The script renames the existing column without deleting registrations. It is not needed for a new database initialized from the current `schema.sql` and will fail if the rename has already been applied.
+
 ## Test data
 
 With the default `SEED_DEMO_DATA=true`, the API seeds two demo accounts and one published and one draft course on first startup. Seeding is enabled only in the Compose Development environment and is safe to repeat. Both demo accounts use the `DEMO_PASSWORD` value from `.env`:
