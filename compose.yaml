@@ -25,13 +25,11 @@ services:
       ASPNETCORE_HTTP_PORTS: 8080
       ConnectionStrings__Kursplassen: "Server=db;Port=3306;Database=kursplassen;User=${MYSQL_USER};Password=${MYSQL_PASSWORD};DateTimeKind=Utc;"
       Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
-      DemoData__Enabled: ${SEED_DEMO_DATA:-true}
-      DemoData__Password: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:5000:8080"
+      - "127.0.0.1:5001:8080"
 
 volumes:
   mysql-data:

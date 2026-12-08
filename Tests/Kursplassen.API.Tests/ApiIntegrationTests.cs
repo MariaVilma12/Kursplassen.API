@@ -23,11 +23,17 @@ public sealed class ApiIntegrationTests
             ["ConnectionStrings__Kursplassen"] = "Server=localhost;Database=not-used;User=not-used;Password=not-used;",
             ["Jwt__Key"] = "integration-test-key-at-least-32-bytes-long",
             ["Jwt__Issuer"] = "Kursplassen.API",
-            ["Jwt__Audience"] = "Kursplassen",
-            ["DemoData__Enabled"] = "false"
+            ["Jwt__Audience"] = "Kursplassen"
         });
         await using var factory = new InMemoryApiFactory();
         using var client = factory.CreateClient();
+
+        await using (var initialScope = factory.Services.CreateAsyncScope())
+        {
+            var initialDb = initialScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Empty(await initialDb.Users.ToListAsync());
+            Assert.Empty(await initialDb.Courses.ToListAsync());
+        }
 
         var response = await client.PostAsJsonAsync("/api/auth/register", new
         {
