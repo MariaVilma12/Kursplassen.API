@@ -11,8 +11,16 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Logging.AddSerilog(
+    new LoggerConfiguration()
+        .MinimumLevel.Warning()
+        .WriteTo.File("logs/error.log", restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning)
+        .CreateLogger(),
+    dispose: true);
 
 var connectionString = builder.Configuration.GetConnectionString("Kursplassen")
     ?? throw new InvalidOperationException("Connection string 'Kursplassen' is required.");
@@ -86,6 +94,11 @@ builder.Services
         {
             OnChallenge = async context =>
             {
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("Authentication");
+                logger.LogWarning("Authentication challenge for {Method} {Path}",
+                    context.Request.Method, context.Request.Path);
                 context.HandleResponse();
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 await context.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails

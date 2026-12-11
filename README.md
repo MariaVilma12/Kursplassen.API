@@ -28,6 +28,10 @@ The example passwords and JWT key are public and **for local development only**.
 
 The API is available at `http://localhost:5001` and Swagger at `http://localhost:5001/swagger`.
 
+## Logs
+
+Application logs continue to appear in the console. Warnings and errors, including authentication challenges that return 401, are also written to `logs/error.log`; when running with Docker Compose, the `logs` directory is mounted from the project directory so the file remains available on the host.
+
 If another application is already using port 5001, Docker may report that the port is already allocated. Change `127.0.0.1:5001:8080` in `compose.yaml` to an available port, for example `127.0.0.1:5002:8080`. Leave the final `8080` unchanged, run `docker compose up -d`, and use `http://localhost:5002/swagger`. Update `base` in the example API calls below to the same port.
 
 The application does not create users or courses automatically. Existing data in the Docker database volume is retained.
